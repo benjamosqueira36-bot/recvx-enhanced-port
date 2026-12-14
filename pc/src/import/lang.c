@@ -1087,6 +1087,7 @@ int lang_extract(int src, const char* iso, const char* outdir)
     uf = pc_fopen(g_lang_us_iso, "rb");
     us = malloc(sizeof(Ald));
     usd = uf ? read_file(uf, "SYSMES.ALD", 1u << 20, &nus) : NULL;
+    if (uf && !usd) usd = read_file(uf, "ENG/SYSMES1.ALD", 1u << 20, &nus);   /* (the game on the European disc: its English, the US text; cdvd.c) */
     if (s->kind == LS_EU && uf) { fclose(uf); uf = NULL; }
     if (!exe || (s->kind == LS_EU && !(nw = exe_widths(exe, nexe, w))) || !usd || !us || !ald_read(usd, nus, us)) {
         snprintf(pg->phase, sizeof(pg->phase), "%s", !usd || !us ? tr("The US disc image could not be read.") : tr("Required game data not found. Check the selected disc image."));

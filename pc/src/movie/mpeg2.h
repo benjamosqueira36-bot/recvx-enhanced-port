@@ -21,3 +21,4 @@ size_t   mpeg2_decode(Mpeg2* d, const uint8_t* data, size_t len, int eof);
 size_t   mpeg2_decode_frame(Mpeg2* d, const uint8_t* data, size_t len, int eof);
 unsigned mpeg2_slice_errors(const Mpeg2* d);
 unsigned mpeg2_pictures(const Mpeg2* d);
+double   mpeg2_fps(const Mpeg2* d);   /* pictures a second (sequence header), 0 none yet */

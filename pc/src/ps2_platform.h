@@ -140,7 +140,8 @@ void ps2_gif_transfer(int path, const uint32_t* data, uint32_t qwc);
 /* cdvd.c */
 int  cdvd_open_image(const char* path);
 int  cdvd_read_sectors(uint32_t lsn, uint32_t count, void* dst);
-int  cdvd_find_file(const char* path, uint32_t* lsn, uint32_t* size);
+int  cdvd_find_file(const char* path, uint32_t* lsn, uint32_t* size);   /* (the European disc: its English files under the US names) */
+int  cdvd_disc_european(void);   /* the open image is the European release (SLES-50306) */
 
 #ifdef __cplusplus
 }

@@ -7,6 +7,7 @@ int    movie_open(FILE* f, uint32_t lsn, uint32_t size);   /* f (taken over) or,
 void   movie_close(void);
 void   movie_pause(int paused);
 int    movie_frames_total(void);                  /* -1 while still decoding */
+double movie_fps(void);                           /* pictures a second (29.97; the European disc's 25) */
 double movie_clock(double* queued);               /* seconds of sound played (and queued); < 0: no sound */
 void   movie_size(int* w, int* h);
 void   movie_stats(int* frames, double* dec_avg_ms, double* dec_max_ms, int* late);

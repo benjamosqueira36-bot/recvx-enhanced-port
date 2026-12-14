@@ -22,7 +22,8 @@ online co-op and much more, most of it optional.
 ## What you need
 
 - Your own disc image of *Resident Evil Code: Veronica X*, PS2, US release (**SLUS-20184**), as an
-  `.iso` file. Other regions don't work as the main game (their languages can be imported, see below).
+  `.iso` file. This fork also starts the European release (**SLES-50306**, experimental: [docs/ANDROID.md](docs/ANDROID.md#the-european-disc));
+  its Spanish, French and German are imported from the same image. Other regions don't work as the main game.
 - **Windows** 10 or later, or **Linux** with glibc 2.34 or newer. The 32-bit builds need the 32-bit
   (multilib) OpenGL, X11/Wayland and audio libraries on Linux; the 64-bit builds (experimental) don't. Linux on
   64-bit ARM (arm64): the arm64 build (experimental).

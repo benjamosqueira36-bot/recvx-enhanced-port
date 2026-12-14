@@ -403,7 +403,7 @@ static void pick_iso(void)
     g_config.iso_path[0] = 0;
     SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, (void*)filters);
     SDL_SetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, SDL_arraysize(filters));
-    SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, "Select the Resident Evil Code: Veronica X disc image (SLUS-20184)");
+    SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, "Select the Resident Evil Code: Veronica X disc image (SLUS-20184 or SLES-50306)");
     SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFILE, iso_picked, &done, props);
     SDL_DestroyProperties(props);
     while (!SDL_GetAtomicInt(&done)) { SDL_Event ev; SDL_WaitEventTimeout(&ev, 50); }
@@ -425,7 +425,8 @@ static int SDLCALL game_thread(void* ud)
 }
 
 #ifdef __ANDROID__
-/* the disc image the file picker gave (or recvx.ini remembers): readable and the game's disc (its SLUS_201.84) */
+/* the disc image the file picker gave (or recvx.ini remembers): readable and the game's disc (its SLUS_201.84; the
+   European disc's SLES_503.06 answers for it: cdvd.c) */
 static int disc_ok(void)
 {
     uint32_t lsn, size;
@@ -519,14 +520,14 @@ int main(int argc, char** argv)
     if (!disc_ok()) {
         int first = !g_config.iso_path[0];
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "CVX Enhanced Port", first ?
-            "Choose your own disc image of Resident Evil Code: Veronica X (NTSC-U, SLUS-20184, a .iso file) in the next screen." :
+            "Choose your own disc image of Resident Evil Code: Veronica X (NTSC-U SLUS-20184 or PAL SLES-50306, a .iso file) in the next screen." :
             "The disc image chosen before cannot be read. Choose it again in the next screen.", NULL);
         for (;;) {
             pick_iso();
             if (!g_config.iso_path[0]) host_fatal("No disc image chosen. Start the app again to choose one.");
             if (disc_ok()) break;
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "CVX Enhanced Port",
-                "This file is not the game's disc image (NTSC-U, SLUS-20184) or cannot be read. Choose another one.", NULL);
+                "This file is not the game's disc image (NTSC-U SLUS-20184 or PAL SLES-50306) or cannot be read. Choose another one.", NULL);
         }
         config_save();
     }
