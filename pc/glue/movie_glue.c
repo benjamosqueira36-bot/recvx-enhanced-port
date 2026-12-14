@@ -9,7 +9,8 @@
  * render thread uploads and converts to RGB on the GPU (stream_movie, gs_gl.c).
  * Sofdec status goes PREP -> PLAYING -> PLAYEND. Frames advance one per two vblanks (29.97 Hz,
  * every second NTSC field) for an even cadence, and are pulled back to the sound's clock when
- * the two differ by a frame or more.
+ * the two differ by a frame or more. A movie of another rate (the European disc's, 25 Hz) advances
+ * by its own rate against the vblanks.
  */
 #include "../../decomp/include/ps2/veronica/prog/types.h"
 #include "../../decomp/include/ps2/veronica/prog/ps2_MovieFunc.h"
@@ -22,6 +23,7 @@ FILE*  pc_mod_fopen(const char* name, uint32_t* size);
 void   movie_close(void);
 void   movie_pause(int paused);
 int    movie_frames_total(void);
+double movie_fps(void);
 double movie_clock(double* queued);
 void   movie_size(int* w, int* h);
 void   movie_stats(int* frames, double* dec_avg_ms, double* dec_max_ms, int* late);
@@ -52,6 +54,13 @@ static int __image_h__;
 static uint64_t start_vblank, paused_at, paused_total;
 static int skip_movies, skip_frames, frame_shown = -1, clock_ofs;
 static FILE* trace;   /* RECVX_MOVIE_TRACE (test aid): one line per game frame of a movie */
+
+/* the movie's pictures per vblank (59.94 Hz): 0.5 for the US movies (29.97), 25 / 59.94 for the European disc's */
+static double per_vblank(void)
+{
+    double r = movie_fps() * 1001.0 / 60000.0;
+    return r > 0.499999 && r < 0.500001 ? 0.5 : r > 0.1 && r < 2 ? r : 0.5;
+}
 
 /* the trace's sound summary: the movie's own and the room's (BGM, background SE, MIDI ports) */
 static void trace_sound(const char* when)
@@ -125,10 +134,10 @@ void readMpeg(void)
         if (++skip_frames >= 30) rmi.iMovieState = MOVIE_STAT_PLAYEND;
         return;
     }
-    index = (int)((now - start_vblank - paused_total) / 2);
+    index = (int)((double)(now - start_vblank - paused_total) * per_vblank());
     a = movie_clock(&queued);
     if (a >= 0) {   /* the sound's position in frames: follow it once a whole frame apart */
-        double err = a * 30000.0 / 1001.0 - (index + clock_ofs);
+        double err = a * movie_fps() - (index + clock_ofs);
         if (err >= 1.0 || err <= -1.0) clock_ofs += (int)err;
     }
     index += clock_ofs;
@@ -137,7 +146,7 @@ void readMpeg(void)
     total = movie_frames_total();
     if (trace) {
         fprintf(trace, "%.3f vb=%.0f idx=%d dec_us=%.0f a=%.3f aq=%.3f av_ms=%.1f\n", t0 / 1e9, (double)(now - start_vblank), index,
-                (SDL_GetTicksNS() - t0) / 1000.0, a, queued, a >= 0 ? (a - index * 1.001 / 30.0) * 1000 : 0.0);
+                (SDL_GetTicksNS() - t0) / 1000.0, a, queued, a >= 0 ? (a - index / movie_fps()) * 1000 : 0.0);
         fflush(trace);
     }
     if (total >= 0 && index >= total) { rmi.iMovieState = MOVIE_STAT_PLAYEND; return; }
@@ -167,7 +176,8 @@ int pc_movie_vblanks_left(int frames)
     int64_t left;
     if (rmi.iMovieState != MOVIE_STAT_PLAYING) return 2 * (skip_movies ? 30 : frames);
     if (skip_movies) return 2 * (30 - skip_frames);   /* RECVX_SKIP_MOVIES: 30 game frames */
-    left = 2 * (int64_t)(frames - clock_ofs) - (int64_t)(ps2_vblank_count() - start_vblank - paused_total);
+    /* (frames: the US movie's pictures, two vblanks each; a movie of another rate lasts as long) */
+    left = 2 * (int64_t)frames - (int64_t)(clock_ofs / per_vblank()) - (int64_t)(ps2_vblank_count() - start_vblank - paused_total);
     return left > 0 ? (int)left : 0;
 }
 

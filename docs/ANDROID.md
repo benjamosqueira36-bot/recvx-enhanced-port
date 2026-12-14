@@ -12,7 +12,8 @@ as every build does. It plays with the on-screen touch controls or a controller.
 - OpenGL ES 3.0 that can draw into 16-bit float textures: OpenGL ES 3.2, or 3.0/3.1 with
   `GL_EXT_color_buffer_half_float` or `GL_EXT_color_buffer_float` (nearly every arm64 device; the game says
   so at start where it is missing)
-- your own disc image of Resident Evil Code: Veronica X, the US PS2 release (SLUS-20184), as a `.iso`
+- your own disc image of Resident Evil Code: Veronica X, the US PS2 release (SLUS-20184) or the European one
+  (SLES-50306, see [The European disc](#the-european-disc)), as a `.iso`
   file on the device (internal storage, an SD card, or any app that offers files to the system's file
   picker); about 2 GB free for it, plus room for saves and mods
 - optional: a Bluetooth or USB gamepad (Xbox, PlayStation, Switch Pro and most others)
@@ -40,6 +41,19 @@ uninstalled first, which deletes its folder (copy `save/` away before, see below
    goes straight to the game. If the file is moved or deleted, the picker opens again.
 
 The app reads the image where it is; nothing is copied.
+
+## The European disc
+
+The European release (SLES-50306, PAL) starts the game as well (this fork; `pc/src/ps2/cdvd.c`): its files are the US
+disc's, laid out by language (`ENG\SYSTEM1.AFS` where the US disc has `SYSTEM.AFS`, `SYSEFF.ALD` inside
+`SYSTEM1.AFS`), and the game reads the English folder under the US names. It starts in English. For Spanish, French or
+German import them from the same image: EXTRA > IMPORT > LANGUAGES (Resident Evil Code: Veronica X (Europe)), then
+OPTION > Language and Subtitles. Its movies are 25 frames a second (PAL) and play at that rate.
+
+Not checked against the real disc here: report what goes wrong with `recvx.log`. The European data differs from the
+US data in a few places (its voice archives hold fewer entries, about 40 rooms have other script or model bytes,
+the music and effects are re-encoded), so co-op with a US-disc player, BioRand packs and HD packs made from the US
+disc may not match it.
 
 ## Where your files are
 

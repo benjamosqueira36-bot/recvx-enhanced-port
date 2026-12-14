@@ -38,6 +38,7 @@ static struct {
     /* statistics (RECVX_MOVIE_TRACE) */
     uint64_t dec_ns, dec_max_ns, wait_ns; int late;
     double sumsq;   /* the sound handed to the device, squared, at the stream's gain then */
+    double fps;     /* the movie's pictures a second (the US 29.97, the European disc's 25) */
 } mv;
 static uint32_t serial_next = 1;   /* frames ever decoded: a frame's identity for the render thread */
 
@@ -174,6 +175,9 @@ int movie_open(FILE* f, uint32_t lsn, uint32_t size)
     mv.pss = pss_create(&sink);
     mv.dec = mpeg2_create(on_frame, NULL);
     while (!mv.produced && step()) {}   /* the first frame (and the sound's format) before playing */
+    mv.fps = mpeg2_fps(mv.dec);
+    if (mv.fps < 1) mv.fps = 30000.0 / 1001.0;
+    else if (mv.fps < 29 || mv.fps > 30.5) host_log("movie: %.3f pictures a second\n", mv.fps);
     if (!(mv.th = SDL_CreateThread(run, "movie", NULL))) {   /* no more frames: the movie ends after those decoded */
         host_log("movie: cannot create the decoding thread (%s)\n", SDL_GetError());
         SDL_LockMutex(mv.m); mv.eof = 1; SDL_UnlockMutex(mv.m);
@@ -208,6 +212,8 @@ void movie_pause(int paused)
     if (mv.audio_open) audio_movie_pause(paused);
     SDL_UnlockMutex(mv.m);
 }
+
+double movie_fps(void) { return mv.fps >= 1 ? mv.fps : 30000.0 / 1001.0; }   /* (set before the movie plays) */
 
 int movie_frames_total(void)
 {

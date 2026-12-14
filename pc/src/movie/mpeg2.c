@@ -237,6 +237,7 @@ struct Mpeg2 {
     uint8_t intra_q[64], nonintra_q[64];       /* natural order */
     int f_code[2][2], dc_prec, pic_struct, fpfd, conceal_mv, q_type, intra_vlc, alt_scan;
     int pic_type, mpeg2;
+    int rate_code;                              /* the sequence header's frame_rate_code (3: 25, 4: 29.97 Hz) */
     Planes buf[3];                              /* fwd anchor, bwd anchor, B picture */
     int fwd, bwd, cur;                          /* indices into buf */
     int have_fwd, have_bwd, in_picture, bwd_shown;
@@ -300,7 +301,9 @@ static void emit(Mpeg2* d, int idx)
 static void seq_header(Mpeg2* d, Bits* b)
 {
     int w = get(b, 12), h = get(b, 12);
-    skip(b, 4 + 4 + 18 + 1 + 10 + 1);
+    skip(b, 4);
+    d->rate_code = get(b, 4);
+    skip(b, 18 + 1 + 10 + 1);
     if (get(b, 1)) for (int i = 0; i < 64; i++) d->intra_q[zigzag[0][i]] = (uint8_t)get(b, 8);
     else for (int i = 0; i < 64; i++) d->intra_q[zigzag[0][i]] = default_intra_matrix[i];
     if (get(b, 1)) for (int i = 0; i < 64; i++) d->nonintra_q[zigzag[0][i]] = (uint8_t)get(b, 8);
@@ -635,3 +638,10 @@ static size_t decode(Mpeg2* d, const uint8_t* data, size_t len, int eof, int one
 
 size_t mpeg2_decode(Mpeg2* d, const uint8_t* data, size_t len, int eof) { return decode(d, data, len, eof, 0); }
 size_t mpeg2_decode_frame(Mpeg2* d, const uint8_t* data, size_t len, int eof) { return decode(d, data, len, eof, 1); }
+
+/* pictures a second (the sequence header's; the US movies 29.97, the European 25); 0 before a header */
+double mpeg2_fps(const Mpeg2* d)
+{
+    static const double rate[9] = { 0, 24000.0 / 1001.0, 24, 25, 30000.0 / 1001.0, 30, 50, 60000.0 / 1001.0, 60 };
+    return d && d->rate_code > 0 && d->rate_code < 9 ? rate[d->rate_code] : 0;
+}
